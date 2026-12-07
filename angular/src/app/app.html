@@ -1,0 +1,78 @@
+<div class="min-h-screen bg-gradient-to-br from-slate-950 via-violet-950 to-slate-900 px-4 py-10 text-white">
+  <main class="mx-auto flex max-w-xl flex-col gap-6">
+    <header class="text-center">
+      <p class="text-sm font-semibold uppercase tracking-widest text-violet-300">Versão Angular</p>
+      <h1 class="mt-1 text-4xl font-bold sm:text-5xl">Gerador de Senhas 🔐</h1>
+      <p class="mt-2 text-slate-300">Senhas fortes geradas no seu navegador. Nada é enviado para lugar nenhum.</p>
+    </header>
+
+    <section aria-labelledby="titulo-senha" class="flex flex-col gap-4 rounded-3xl bg-white/5 p-5 shadow-xl ring-1 ring-white/10 backdrop-blur">
+      <h2 id="titulo-senha" class="sr-only">Senha gerada</h2>
+      <div class="flex items-center gap-2 rounded-2xl bg-slate-950/70 p-4 ring-1 ring-white/10">
+        <output aria-label="Senha gerada" data-testid="password" class="min-h-8 flex-1 break-all font-mono text-xl tracking-wide sm:text-2xl" [class.text-white]="password()" [class.text-slate-500]="!password()">{{ password() || 'Escolha as opções abaixo' }}</output>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" (click)="copyPassword()" [disabled]="!password()"
+          class="rounded-xl bg-violet-500 px-4 py-3 font-semibold text-white shadow transition hover:bg-violet-400 focus:outline-none focus-visible:ring-4 focus-visible:ring-violet-300 disabled:cursor-not-allowed disabled:opacity-40">
+          {{ copy() === 'copied' ? 'Copiada! ✓' : 'Copiar' }}
+        </button>
+        <button type="button" (click)="regenerate()" [disabled]="!!error()"
+          class="rounded-xl bg-white/10 px-4 py-3 font-semibold text-white transition hover:bg-white/20 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40 disabled:cursor-not-allowed disabled:opacity-40">
+          Gerar outra
+        </button>
+      </div>
+      <div aria-live="polite" class="min-h-5 text-sm">
+        @if (copy() === 'copied') {
+          <p role="status" class="text-emerald-300">Senha copiada para a área de transferência.</p>
+        }
+        @if (copy() === 'failed') {
+          <p role="alert" class="text-amber-300">Não foi possível copiar. Selecione a senha e copie manualmente.</p>
+        }
+      </div>
+      <app-strength-meter [strength]="strength()" [bits]="bits()" />
+    </section>
+
+    <form (submit)="$event.preventDefault()" aria-labelledby="titulo-opcoes" class="flex flex-col gap-5 rounded-3xl bg-white/5 p-5 shadow-xl ring-1 ring-white/10">
+      <h2 id="titulo-opcoes" class="text-lg font-semibold">Opções</h2>
+      <div>
+        <div class="mb-2 flex items-center justify-between">
+          <label for="tamanho" class="font-medium text-slate-200">Tamanho</label>
+          <span class="rounded-lg bg-violet-500/20 px-2.5 py-0.5 font-mono font-semibold text-violet-200" aria-hidden="true">{{ options().length }}</span>
+        </div>
+        <input id="tamanho" type="range" [min]="minLength" [max]="maxLength" [value]="options().length"
+          [attr.aria-valuetext]="options().length + ' caracteres'" (input)="setLength($event)" class="w-full accent-violet-400" />
+        <div class="mt-1 flex justify-between text-xs text-slate-400" aria-hidden="true">
+          <span>{{ minLength }}</span>
+          <span>{{ maxLength }}</span>
+        </div>
+      </div>
+
+      <fieldset class="flex flex-col gap-3" [attr.aria-describedby]="error() ? 'erro-opcoes' : null">
+        <legend class="mb-2 font-medium text-slate-200">Usar na senha</legend>
+        @for (item of charsets; track item.key) {
+          <ng-container [ngTemplateOutlet]="toggle" [ngTemplateOutletContext]="{ id: 'opcao-' + item.key, label: item.label, key: item.key, checked: options()[item.key] }" />
+        }
+      </fieldset>
+      @if (error(); as message) {
+        <p id="erro-opcoes" role="alert" class="rounded-xl bg-red-500/15 px-4 py-3 text-sm font-medium text-red-200 ring-1 ring-red-400/40">{{ message }}</p>
+      }
+
+      <ng-container [ngTemplateOutlet]="toggle" [ngTemplateOutletContext]="{ id: 'opcao-ambiguos', label: 'Evitar caracteres parecidos (I, l, 1, O, 0, o)', key: 'excludeAmbiguous', checked: options().excludeAmbiguous }" />
+    </form>
+
+    <footer class="text-center text-xs text-slate-400">
+      Usa <code class="rounded bg-white/10 px-1">crypto.getRandomValues</code>, o gerador aleatório seguro do navegador.
+    </footer>
+  </main>
+</div>
+
+<ng-template #toggle let-id="id" let-label="label" let-key="key" let-checked="checked">
+  <label [for]="id" class="flex cursor-pointer items-center justify-between gap-4 rounded-xl px-1 py-1">
+    <span class="text-slate-200">{{ label }}</span>
+    <span class="relative inline-flex">
+      <input [id]="id" type="checkbox" role="switch" [checked]="checked" (change)="setCharset(key, $event)" class="peer sr-only" />
+      <span class="h-6 w-11 rounded-full bg-white/15 transition peer-checked:bg-violet-500 peer-focus-visible:ring-4 peer-focus-visible:ring-violet-300" aria-hidden="true"></span>
+      <span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5" aria-hidden="true"></span>
+    </span>
+  </label>
+</ng-template>
